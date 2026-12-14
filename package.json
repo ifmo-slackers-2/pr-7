@@ -1,0 +1,14 @@
+{
+  "name": "juice-shop-account-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:visual": "playwright test --grep @visual",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "otpauth": "9.4.1"
+  }
+}
