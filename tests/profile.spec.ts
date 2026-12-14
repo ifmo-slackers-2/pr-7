@@ -17,6 +17,7 @@ test.describe('Профиль', () => {
   })
 
   test('ACC-13 · Загруженный аватар отображается после обновления', async ({ page, signedInCustomer }) => {
+    const avatarFixtureWidth = 160 // Ширина исходного fixtures/avatar.jpg в пикселях.
     await accountItem(page, 'Go to user profile')
     await expect(page.getByLabel('Disabled - Text field for the email')).toHaveValue(signedInCustomer)
     const picture = page.getByRole('img', { name: 'profile picture' })
@@ -29,6 +30,6 @@ test.describe('Профиль', () => {
     const uploaded = await picture.getAttribute('src')
     await page.reload()
     await expect(picture).toHaveAttribute('src', uploaded!)
-    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(160)
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(avatarFixtureWidth)
   })
 })

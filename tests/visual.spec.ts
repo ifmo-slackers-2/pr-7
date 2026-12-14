@@ -8,8 +8,10 @@ for (const { id, route, heading, snapshot } of [
 ]) {
   test(`ACC-${id} · Внешний вид формы ${heading}`, { tag: '@visual' }, async ({ page }) => {
     await openShop(page, `/#/${route}`)
-    const form = page.locator('main mat-card')
-    await expect(form.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+    const form = page.locator('main mat-card').filter({
+      has: page.getByRole('heading', { name: heading, exact: true })
+    })
+    await expect(form).toBeVisible()
     await expect(form).toHaveScreenshot(snapshot, { animations: 'disabled', timeout: 10000 })
   })
 }
