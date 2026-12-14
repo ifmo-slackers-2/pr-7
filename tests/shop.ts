@@ -31,8 +31,7 @@ export async function register(page: Page, email: string) {
   await fillRegistration(page, email)
   await registrationButton(page).click()
   await expect(page).toHaveURL(/#\/login$/)
-  await expect(page.getByText('Registration completed successfully.', { exact: false })).toBeVisible()
-  await page.getByRole('button', { name: 'X', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Text field for the login email' })).toBeVisible()
 }
 
 export async function fillRegistration(

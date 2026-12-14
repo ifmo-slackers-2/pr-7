@@ -25,7 +25,7 @@ test.describe('Регистрация', () => {
     await openShop(page, '/#/register')
     await fillRegistration(page, customer)
     await registrationButton(page).click()
-    await expect(page.getByRole('alert')).toContainText(/email.*(unique|exist|used|registered)/i)
+    await expect(page.getByRole('alert')).toContainText(/email must be unique/i)
     await expect(page).toHaveURL(/#\/register$/)
   })
 
@@ -65,6 +65,10 @@ test.describe('Вход и выход', () => {
 
   test('ACC-08 · После выхода и обновления страницы доступен Login', async ({ page, signedInCustomer }) => {
     await logout(page)
+    await openAccount(page)
+    await expect(page.getByRole('menuitem', { name: 'Go to login page' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Logout' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await page.reload()
     await openAccount(page)
     await expect(page.getByRole('menuitem', { name: 'Go to login page' })).toBeVisible()
