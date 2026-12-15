@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: account-ui-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -14,6 +18,8 @@ jobs:
   playwright:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      pages-artifact-id: ${{ steps.pages-artifact.outputs.artifact_id }}
     services:
       juice-shop:
         # Juice Shop 20.4.0-SNAPSHOT, как на локальном стенде.
@@ -78,3 +84,47 @@ jobs:
           name: playwright-report-2
           path: playwright-report/run-2
           if-no-files-found: error
+
+      - name: Подготовить страницу отчётов
+        id: pages-index
+        if: ${{ !cancelled() }}
+        run: |
+          test -f playwright-report/run-1/index.html
+          test -f playwright-report/run-2/index.html
+          cat > playwright-report/index.html <<EOF
+          <!doctype html>
+          <html lang="ru">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Отчёты Playwright</title>
+          <h1>Отчёты Playwright</h1>
+          <p>Коммит <code>${GITHUB_SHA}</code></p>
+          <ul>
+            <li><a href="run-1/">Первый прогон</a></li>
+            <li><a href="run-2/">Второй прогон</a></li>
+          </ul>
+          <p><a href="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}">Запуск GitHub Actions</a></p>
+          </html>
+          EOF
+
+      - name: Собрать сайт для GitHub Pages
+        id: pages-artifact
+        if: ${{ !cancelled() && steps.pages-index.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: playwright-report
+
+  deploy-pages:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.playwright.outputs.pages-artifact-id != '' }}
+    needs: playwright
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать свежие отчёты
+        id: deployment
+        uses: actions/deploy-pages@v5
