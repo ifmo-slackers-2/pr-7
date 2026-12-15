@@ -20,9 +20,9 @@ test.describe('Приватность и безопасность', () => {
       page.waitForEvent('popup'),
       page.getByRole('button', { name: 'Button to send the request' }).click()
     ])
-    await expect(popup.locator('body')).toContainText(signedInCustomer)
-    const exported: unknown = JSON.parse(await popup.locator('body').innerText())
-    expect(JSON.stringify(exported)).toContain(JSON.stringify(signedInCustomer))
+    await expect(popup.locator('body')).not.toBeEmpty()
+    const exported: { email?: unknown } = JSON.parse(await popup.locator('body').innerText())
+    expect(exported.email).toBe(signedInCustomer)
     await attachScreenshot(popup, info, 'JSON-экспорт')
   })
 
@@ -37,7 +37,11 @@ test.describe('Приватность и безопасность', () => {
     // Используем секрет, который получает страница настройки собственного тестового аккаунта.
     const status = page.waitForResponse(response => new URL(response.url()).pathname === '/rest/2fa/status')
     await accountItem(page, 'Go to two factor authentication page', privacy)
-    const { secret } = await (await status).json()
+    const response = await status
+    expect(response.ok(), 'Запрос настройки 2FA должен завершиться успешно').toBe(true)
+    const { secret } = await response.json()
+    expect(secret, 'Ответ настройки 2FA должен содержать непустой строковый secret')
+      .toEqual(expect.stringMatching(/\S/))
     const authenticator = new TOTP({ secret })
     await page.getByLabel('Field to enter the current password').fill(initialPassword)
     await page.getByLabel('Field to enter the initial token.', { exact: false }).fill(authenticator.generate())
