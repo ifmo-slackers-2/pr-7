@@ -1,0 +1,80 @@
+name: Account UI tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      juice-shop:
+        # Juice Shop 20.4.0-SNAPSHOT, как на локальном стенде.
+        image: bkimminich/juice-shop@sha256:adaf6a6ca50f772dff7d2fe56972c659e81a61e0dbbe607c2b39fefd436e6153
+        ports:
+          - 127.0.0.1:4200:3000
+    env:
+      JUICE_SHOP_URL: http://127.0.0.1:4200
+      PLAYWRIGHT_HTML_OPEN: never
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Установить зависимости и Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium --only-shell
+
+      - name: Дождаться запуска Juice Shop
+        run: |
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 \
+            "$JUICE_SHOP_URL/rest/admin/application-version"
+
+      - name: Дважды прогнать весь набор на одном стенде
+        run: |
+          echo '| Прогон | Начало (UTC) | Passed | Failed | Skipped |' >> "$GITHUB_STEP_SUMMARY"
+          echo '|---|---|---|---|---|' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          for run in 1 2; do
+            echo "Прогон $run"
+            export PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/run-$run"
+            export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/result-$run.json"
+            npm test -- --forbid-only --update-snapshots=none --reporter=list,html,json || status=1
+            node -e '
+              const { stats } = require(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE)
+              const { startTime, expected, unexpected, skipped } = stats
+              console.log(`| ${process.argv[1]} | ${startTime} | ${expected} | ${unexpected} | ${skipped} |`)
+              if (skipped || stats.flaky) process.exitCode = 1
+            ' "$run" >> "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit "$status"
+
+      - name: Сохранить отчёт первого прогона
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-1
+          path: playwright-report/run-1
+          if-no-files-found: error
+
+      - name: Сохранить отчёт второго прогона
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-2
+          path: playwright-report/run-2
+          if-no-files-found: error
