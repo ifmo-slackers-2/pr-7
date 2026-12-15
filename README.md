@@ -97,13 +97,20 @@ npm test
 
 GitHub Actions дважды запускает весь набор на одном экземпляре Juice Shop без сброса данных между прогонами. Окружение CI — Ubuntu 24.04, Node.js 24, Chromium и Juice Shop `20.4.0-SNAPSHOT` на `http://127.0.0.1:4200`. Образ стенда закреплен по digest в [workflow](.github/workflows/account.yml).
 
-После обновления `main` [GitHub Pages](https://ifmo-slackers-2.github.io/pr-7/) публикует оба HTML-отчета этого запуска. Со страницы можно перейти в GitHub Actions, где в сводке указаны время начала и количество пройденных, упавших и пропущенных тестов для каждого прогона.
-
 Команда обоих прогонов:
 
 ```sh
 npm test -- --forbid-only --update-snapshots=none --reporter=list,html,json
 ```
+
+**Первый полный запуск CI после включения автопубликации.** [Сводка GitHub Actions](https://github.com/ifmo-slackers-2/pr-7/actions/runs/49610310594)
+
+| Запуск | Дата и время (МСК) | Commit SHA | Команда и URL | Passed / failed / skipped | Ссылка на сохраненные результаты |
+|---|---|---|---|---|---|
+| 1 | 15.12.2026 21:05:11 | `4f8dca4` | `npm test -- --forbid-only --update-snapshots=none --reporter=list,html,json` · `http://127.0.0.1:4200` | 24 / 0 / 0 | [Отчет первого прогона](https://github.com/ifmo-slackers-2/pr-7/actions/runs/49610310594/artifacts/16914675624) |
+| 2 | 15.12.2026 21:05:45 | `4f8dca4` | `npm test -- --forbid-only --update-snapshots=none --reporter=list,html,json` · `http://127.0.0.1:4200` | 24 / 0 / 0 | [Отчет второго прогона](https://github.com/ifmo-slackers-2/pr-7/actions/runs/49610310594/artifacts/16912158272) |
+
+Актуальные HTML-отчеты обоих прогонов доступны на [GitHub Pages](https://ifmo-slackers-2.github.io/pr-7/). Страница обновляется после каждого пуша в `main`.
 
 При падении укажите ACC, шаг, ожидаемый и фактический результат, окружение и ссылку на свидетельство из отчета. Не подменяйте результат полного запуска результатом выбранного файла или функционального поднабора.
 
