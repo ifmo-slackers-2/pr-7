@@ -53,7 +53,7 @@ jobs:
             echo "Прогон $run"
             export PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/run-$run"
             export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/result-$run.json"
-            npm test -- --reporter=list,html,json || status=1
+            npm test -- --forbid-only --update-snapshots=none --reporter=list,html,json || status=1
             node -e '
               const { stats } = require(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE)
               const { startTime, expected, unexpected, skipped } = stats
