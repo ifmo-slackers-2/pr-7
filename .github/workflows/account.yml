@@ -12,9 +12,14 @@ permissions:
 
 jobs:
   playwright:
-    # Эталоны визуальных тестов сняты в Chromium на macOS.
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      juice-shop:
+        # Juice Shop 20.4.0-SNAPSHOT, как на локальном стенде.
+        image: bkimminich/juice-shop@sha256:adaf6a6ca50f772dff7d2fe56972c659e81a61e0dbbe607c2b39fefd436e6153
+        ports:
+          - 127.0.0.1:4200:3000
     env:
       JUICE_SHOP_URL: http://127.0.0.1:4200
       PLAYWRIGHT_HTML_OPEN: never
@@ -32,22 +37,12 @@ jobs:
       - name: Установить зависимости и Chromium
         run: |
           npm ci
-          npx playwright install chromium --only-shell
+          npx playwright install --with-deps chromium --only-shell
 
-      - name: Запустить Juice Shop 20.4.0
-        working-directory: ${{ runner.temp }}
+      - name: Дождаться запуска Juice Shop
         run: |
-          curl -fsSL --retry 3 -o shop.zip \
-            https://github.com/juice-shop/juice-shop/releases/download/v20.4.0/juice-shop-20.4.0_node24_darwin_arm64.zip
-          echo 'e58d947c78116d37666014e324b6aefca1a14d0f3f05a60d4279542af63d0005  shop.zip' | shasum -a 256 -c -
-          unzip -q shop.zip
-          cd juice-shop_20.4.0-SNAPSHOT
-          PORT=4200 node build/app > "$RUNNER_TEMP/shop.log" 2>&1 &
           curl -fsS --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 \
-            "$JUICE_SHOP_URL/rest/admin/application-version" || {
-              cat "$RUNNER_TEMP/shop.log"
-              exit 1
-            }
+            "$JUICE_SHOP_URL/rest/admin/application-version"
 
       - name: Дважды прогнать весь набор на одном стенде
         run: |
