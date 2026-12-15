@@ -36,7 +36,11 @@ async function addCard(page: Page) {
 
 async function waitForEmptyList(page: Page, path: string) {
   // Пока список загружается, строк в таблице ещё нет.
-  const response = await page.waitForResponse(response => new URL(response.url()).pathname === path)
+  const origin = new URL(page.url()).origin
+  const response = await page.waitForResponse(response => {
+    const url = new URL(response.url())
+    return response.request().method() === 'GET' && url.origin === origin && url.pathname === path
+  })
   expect(response.ok()).toBe(true)
   expect((await response.json()).data).toEqual([])
 }
@@ -55,6 +59,9 @@ test.describe('Заказы и оплата', () => {
     const updated = page.getByRole('row').filter({ hasText: editedAddress })
     await expect(updated).toContainText(addressName)
     await expect(address).toHaveCount(0)
+    await page.reload()
+    await expect(updated).toContainText(addressName)
+    await expect(address).toHaveCount(0)
     await attachScreenshot(page, info, 'Изменённый адрес')
     await updated.getByRole('button').filter({ has: page.locator('.fa-trash-alt') }).click()
     await expect(updated).toHaveCount(0)
@@ -68,6 +75,8 @@ test.describe('Заказы и оплата', () => {
     const heading = page.getByRole('heading', { name: 'My Payment Options' })
     await expect(heading).toBeVisible()
     const card = await addCard(page)
+    await page.reload()
+    await expect(card.getByText(new RegExp(`${cardNumber.slice(-4)}$`))).toBeVisible()
     await attachScreenshot(page, info, 'Добавленная тестовая карта')
     await card.getByRole('button').click()
     await expect(card).toHaveCount(0)
